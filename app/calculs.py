@@ -1,6 +1,6 @@
 """Règles métier pures : idéales pour des tests unitaires rapides."""
 
-TAUX_TVA = 0.19
+TAUX_TVA = 0.18
 
 
 def calculer_tva(montant_ht: float, taux: float = TAUX_TVA) -> float:
