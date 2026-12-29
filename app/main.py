@@ -42,6 +42,7 @@ def accueil():
         "hote": socket.gethostname(),
     }
 
+
 # Route utilisée pour vérifier l'état de l'API
 @app.get("/health")
 def health():
