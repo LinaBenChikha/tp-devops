@@ -41,7 +41,7 @@ jobs:
 
       # Exécute les tests et affiche la couverture de l'application.
       - name: Tests unitaires et d’intégration
-        run: pytest tests/ -v --cov=app --cov-report=term-missing
+        run: pytest tests/ -v --cov=app --cov-report=term-missing --cov-fail-under=80
 
   # Ce job ne simule le déploiement qu'après la réussite du job test.
   deploy:
