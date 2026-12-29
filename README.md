@@ -1,0 +1,1 @@
+![CI](https://github.com/LinaBenChikha/tp-devops/actions/workflows/ci.yml/badge.svg)
