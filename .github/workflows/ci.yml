@@ -1,12 +1,64 @@
+# Nom affiché dans l'onglet Actions de GitHub.
 name: CI
-on: [push, pull_request]
+
+# Événements qui déclenchent le workflow.
+on:
+  push:
+    # Vérifie les modifications envoyées sur la branche principale.
+    branches: [main]
+  pull_request:
+    # Vérifie aussi les Pull Requests destinées à main avant leur fusion.
+    branches: [main]
+  # Autorise le lancement manuel depuis l'onglet Actions.
+  workflow_dispatch:
+
+# Chaque job s'exécute sur son propre runner GitHub.
 jobs:
   test:
+    name: Lint et tests
+    # Runner Ubuntu neuf, supprimé à la fin de l'exécution.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      # Clone le dépôt dans le runner pour rendre les fichiers accessibles.
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # Installe la version de Python utilisée pour les vérifications.
+      - name: Installer Python 3.11
+        uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: pytest tests/ -v
+          python-version: "3.11"
+          # Réutilise le cache pip pour accélérer les exécutions suivantes.
+          cache: pip
+
+      # Installe les versions de dépendances déclarées dans requirements.txt.
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      # Repère les erreurs de style et certains problèmes dans le code.
+      - name: Analyse statique (flake8)
+        run: flake8 app/ tests/ --max-line-length=120
+
+      # Exécute les tests et affiche la couverture de l'application.
+      - name: Tests unitaires et d’intégration
+        run: pytest tests/ -v --cov=app --cov-report=term-missing
+
+  # Ce job ne simule le déploiement qu'après la réussite du job test.
+  deploy:
+    name: Déploiement staging
+    # Bloque le déploiement si le job test échoue ou est ignoré.
+    needs: test
+    # Les Pull Requests et les branches autres que main ne sont pas déployées.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Associe cette exécution à l'environnement staging de GitHub.
+    environment: staging
+    steps:
+      # Récupère le code dans le runner du job de déploiement.
+      - uses: actions/checkout@v4
+      # Déploiement simulé : ces commandes affichent les informations du commit.
+      - name: Simuler un déploiement
+        run: |
+          echo "Déploiement de la version ${{ github.sha }} vers l'environnement de staging..."
+          echo "Auteur du commit : ${{ github.actor }}"
+          echo "Déploiement terminé."
