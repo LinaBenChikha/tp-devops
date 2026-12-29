@@ -1,29 +1,41 @@
+# Décrit les services qui composent l'application locale.
 services:
+  # API FastAPI construite à partir du Dockerfile du projet.
   api:
     build: .
+    # Nomme l'image construite pour pouvoir la réutiliser, notamment dans Minikube.
     image: tp-api:1.0
     ports:
+      # Rend l'API accessible sur le port 8000 de la machine hôte.
       - "8000:8000"
     environment:
+      # Le nom de service "db" est résolu par le DNS du réseau Compose.
       - DATABASE_URL=postgresql://user:pass@db:5432/appdb
     depends_on:
       db:
+        # Attend que PostgreSQL accepte les connexions avant de démarrer l'API.
         condition: service_healthy
+    # Redémarre le conteneur sauf s'il a été arrêté explicitement.
     restart: unless-stopped
 
+  # Base PostgreSQL utilisée par l'API.
   db:
     image: postgres:15
     environment:
       - POSTGRES_USER=user
+      # Mot de passe de démonstration réservé au TP ; ne pas réutiliser en production.
       - POSTGRES_PASSWORD=pass
       - POSTGRES_DB=appdb
     volumes:
+      # Conserve les données de la base même après la suppression du conteneur.
       - db_data:/var/lib/postgresql/data
+    # Vérifie périodiquement que PostgreSQL est prêt à recevoir des connexions.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U user -d appdb"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+# Volume nommé géré par Docker pour la persistance des données PostgreSQL.
 volumes:
   db_data:

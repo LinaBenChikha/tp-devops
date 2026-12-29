@@ -1,14 +1,19 @@
+# Deployment : décrit l'état souhaité de l'application dans le cluster.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  # Nom utilisé par kubectl pour gérer ce Deployment.
   name: tp-api
   labels:
     app: tp-api
 spec:
+  # Kubernetes maintient trois réplicas de l'API.
   replicas: 3
+  # Sélectionne les Pods gérés ; ces labels doivent correspondre à ceux du template.
   selector:
     matchLabels:
       app: tp-api
+  # Modèle utilisé pour créer chaque Pod.
   template:
     metadata:
       labels:
@@ -16,25 +21,32 @@ spec:
     spec:
       containers:
         - name: tp-api
+          # Image construite au TP Docker puis chargée dans Minikube.
           image: tp-api:1.0
+          # Utilise l'image locale si elle existe au lieu de la télécharger.
           imagePullPolicy: IfNotPresent
           ports:
+            # Port sur lequel Uvicorn écoute dans le conteneur.
             - containerPort: 8000
           env:
+            # Version renvoyée par la route d'accueil de l'API.
             - name: APP_VERSION
               value: "1.0.0"
+          # Le Pod reçoit du trafic seulement quand l'API répond à la sonde.
           readinessProbe:
             httpGet:
               path: /health
               port: 8000
             initialDelaySeconds: 3
             periodSeconds: 5
+          # Kubernetes redémarre le conteneur si cette sonde échoue durablement.
           livenessProbe:
             httpGet:
               path: /health
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 10
+          # Réserve des ressources et fixe les plafonds d'utilisation du conteneur.
           resources:
             requests:
               cpu: 100m
@@ -43,14 +55,18 @@ spec:
               cpu: 500m
               memory: 256Mi
 ---
+# Service : fournit une adresse stable et distribue le trafic vers les Pods de l'API.
 apiVersion: v1
 kind: Service
 metadata:
   name: tp-api-service
 spec:
+  # Sur Minikube, accès possible avec "minikube service tp-api-service --url".
   type: LoadBalancer
+  # Envoie le trafic aux Pods ayant ce label.
   selector:
     app: tp-api
   ports:
+    # Port exposé par le Service et port cible dans les conteneurs.
     - port: 80
       targetPort: 8000
