@@ -43,6 +43,7 @@ def accueil():
     }
 
 
+# Route utilisée pour vérifier l'état de l'API
 @app.get("/health")
 def health():
     """Sonde de santé utilisée par Docker et Kubernetes."""
